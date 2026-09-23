@@ -139,7 +139,7 @@ def find_git_dirs(parent_dir):
             dirs.remove(".git")
 
 
-def push_branch_if_needed(repo_dir, remote, branch):
+def push_branch_if_needed(repo_dir, remote, branch, auto_yes):
     remote_branch_exists = git_ok(["show-ref", "--verify", "--quiet", f"refs/remotes/{remote}/{branch}"], repo_dir)
     if not remote_branch_exists:
         if confirm(
@@ -160,7 +160,11 @@ def push_branch_if_needed(repo_dir, remote, branch):
         f"{BOLD}{branch}{RESET} at {CYAN}{repo_dir}{RESET} is "
         f"{BOLD}{ahead}{RESET} commit(s) ahead of {MAGENTA}{remote}/{branch}{RESET}"
     )
-    if confirm(f"{BOLD}Push changes to{RESET} {MAGENTA}{remote}/{branch}{RESET}?", "yes"):
+    push_prompt = f"{BOLD}Push changes to{RESET} {MAGENTA}{remote}/{branch}{RESET}?"
+    if auto_yes:
+        print(f"{push_prompt} {DIM}(auto-yes){RESET}")
+        return push_git([remote, branch], repo_dir), True
+    if confirm(push_prompt, "yes"):
         return push_git([remote, branch], repo_dir), True
 
     print(f"{DIM}Skipping push to {MAGENTA}{remote}/{branch}{RESET}")
@@ -184,6 +188,12 @@ def parse_args(argv):
         "--tags",
         action="store_true",
         help="With --remote, push tags after a branch is pushed to that remote.",
+    )
+    parser.add_argument(
+        "-y",
+        "--yes",
+        action="store_true",
+        help="Push branches that are ahead without asking. Creating missing remote branches still prompts.",
     )
     args = parser.parse_args(argv[1:])
     if args.tags and not args.selected_remotes:
@@ -228,7 +238,7 @@ def main(argv):
                 repos_with_skipped_remotes.append((repo_dir, remote))
                 continue
 
-            pushed_branch, prompted = push_branch_if_needed(repo_dir, remote, branch)
+            pushed_branch, prompted = push_branch_if_needed(repo_dir, remote, branch, args.yes)
             prompted_to_push = prompted_to_push or prompted
             if args.tags and pushed_branch and run_git(["tag", "--list"], repo_dir).stdout.strip():
                 push_git(["--tags", remote], repo_dir)

@@ -11,3 +11,5 @@ Checks each repository in the parent directory for changes that need to be pushe
 Use `--remote REMOTE` to check only specific remotes. The flag can be repeated, and skipped remotes are printed at the end.
 
 Use `--tags` with `--remote` to push tags after a branch is pushed to that remote.
+
+Use `-y` / `--yes` to push branches that are ahead of a remote without asking. 

@@ -130,9 +130,11 @@ def latest_change_date(repo_dir, paths):
     return datetime.fromtimestamp(latest_timestamp).strftime("%Y-%m-%d")
 
 
-def find_git_dirs(parent_dir):
+def find_git_dirs(parent_dir, excluded_dirs):
     # The tool lives inside one repo and scans its parent for sibling repos.
     for root, dirs, _files in os.walk(parent_dir, followlinks=True):
+        if Path(root) == parent_dir:
+            dirs[:] = [d for d in dirs if d not in excluded_dirs]
         if ".git" in dirs:
             yield Path(root) / ".git"
             # Do not descend into Git internals after finding a repository root.
@@ -185,6 +187,14 @@ def parse_args(argv):
         help="Only check this remote. Can be repeated.",
     )
     parser.add_argument(
+        "--exclude",
+        action="append",
+        default=[],
+        dest="excluded_dirs",
+        metavar="DIR",
+        help="Skip this directory in the parent directory. Can be repeated.",
+    )
+    parser.add_argument(
         "--tags",
         action="store_true",
         help="With --remote, push tags after a branch is pushed to that remote.",
@@ -210,7 +220,7 @@ def main(argv):
     repos_with_skipped_remotes = []
     repos_with_unstaged_changes = []
 
-    for git_dir in find_git_dirs(parent_dir):
+    for git_dir in find_git_dirs(parent_dir, set(args.excluded_dirs)):
         repo_dir = git_dir.parent
         print(f"Checking {CYAN}{repo_dir}{RESET}")
 
